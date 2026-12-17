@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лабораторна робота №2 — метод Рунге-Кутти</title>
+<style>
+:root{color-scheme:light;--paper:#fff;--bg:#f2f5f9;--ink:#13283e;--muted:#59697b;--line:#dce3eb;--blue:#2165d5;--green:#16846c;--red:#db554b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px/1.6 system-ui,sans-serif;color:var(--ink)}main{max-width:1100px;margin:auto;padding:36px 20px 56px}h1{font-size:clamp(28px,5vw,43px);line-height:1.15;margin:0 0 8px;letter-spacing:-.04em}h2{font-size:21px;margin:0 0 15px}p{margin:8px 0 16px}.muted{color:var(--muted)}.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px;margin-top:18px;box-shadow:0 4px 16px #13283e06}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.formula{font:16px/1.9 ui-monospace,monospace;white-space:pre-wrap;background:#f5f8fc;border-radius:10px;padding:13px;color:#203c5c}.controls{display:flex;flex-wrap:wrap;gap:14px;align-items:end}.control{flex:1 1 120px}label{display:block;font-size:13px;font-weight:650;margin-bottom:5px}input{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;color:inherit;background:#fff}button{border:0;background:var(--blue);color:#fff;border-radius:9px;padding:11px 19px;font:600 15px system-ui;cursor:pointer}button.secondary{background:#edf2fa;color:#23476f}.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:8px 0 14px}.legend span{display:flex;align-items:center;gap:6px}.dot{width:11px;height:11px;border-radius:100%;display:inline-block}canvas{width:100%;height:340px;display:block}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:17px}.stat{padding:12px;border-radius:10px;background:#f5f8fc;font-size:13px;color:var(--muted)}.stat strong{display:block;font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap}th,td{text-align:right;padding:9px 12px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{font-size:13px;background:#f5f8fc}details{margin-top:16px}summary{font-weight:650;cursor:pointer}footer{margin-top:22px;font-size:13px;color:var(--muted)}#error{color:#b32323;margin:8px 0 0}a{color:var(--blue)}@media(max-width:720px){main{padding:22px 12px}.grid{grid-template-columns:1fr}.card{padding:16px}.stats{grid-template-columns:1fr}canvas{height:270px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Лабораторна робота № 2</h1>
+<p class="muted">Аналітичне та чисельне дослідження системи диференціальних рівнянь першого порядку</p>
+<section class="grid">
+<div class="card"><h2>Система рівнянь</h2><div class="formula">y₁′ = −2.5y₁ + y₂ + y₃
+y₂′ = y₁ − 3y₂ + 0.5y₃
+y₃′ = 0.5y₁ + y₂ − 2y₃</div><p>Початкові умови: y₁(0) = 0.1, y₂(0) = 0.2, y₃(0) = 0.3.</p></div>
+<div class="card"><h2>Стійкість системи</h2><div class="formula">λ₁ = −3
+λ₂ = (−9 + √33)/4 ≈ −0.813859
+λ₃ = (−9 − √33)/4 ≈ −3.686141</div><p>Усі власні значення від’ємні, отже нульова точка рівноваги є асимптотично стійкою.</p></div>
+</section>
+<section class="card">
+<h2>Чисельне моделювання (RK4)</h2>
+<form id="form"><div class="controls">
+<div class="control"><label for="y1">y₁(0)</label><input id="y1" type="number" step="any" value="0.1" required></div>
+<div class="control"><label for="y2">y₂(0)</label><input id="y2" type="number" step="any" value="0.2" required></div>
+<div class="control"><label for="y3">y₃(0)</label><input id="y3" type="number" step="any" value="0.3" required></div>
+<div class="control"><label for="end">Кінцевий час T</label><input id="end" type="number" min="0.01" max="30" step="any" value="5" required></div>
+<div class="control"><label for="step">Крок h</label><input id="step" type="number" min="0.0001" max="0.2" step="any" value="0.01" required></div>
+<button type="submit">Розрахувати</button>
+</div><p id="error" role="alert" aria-live="polite"></p></form>
+</section>
+<section class="card">
+<h2>Графік розв’язків</h2>
+<div class="legend"><span><i class="dot" style="background:#2165d5"></i>y₁(t)</span><span><i class="dot" style="background:#16846c"></i>y₂(t)</span><span><i class="dot" style="background:#db554b"></i>y₃(t)</span></div>
+<canvas id="chart" aria-label="Графік чисельного розв’язку"></canvas>
+<div class="stats"><div class="stat">Максимальна абсолютна похибка<strong id="maxError">—</strong></div><div class="stat">Кількість кроків<strong id="steps">—</strong></div><div class="stat">Максимум y₁ на сітці<strong id="peak">—</strong></div></div>
+</section>
+<section class="card">
+<h2>Таблиця результатів</h2>
+<div class="table-wrap"><table><thead><tr><th>t</th><th>y₁(t)</th><th>y₂(t)</th><th>y₃(t)</th></tr></thead><tbody id="results"></tbody></table></div>
+<p><button id="csv" class="secondary" type="button">Завантажити CSV</button></p>
+</section>
+<section class="card">
+<h2>Аналітичне розв’язання</h2>
+<details open><summary>Розкриття характеристичного визначника</summary>
+<div class="formula">P(λ) = det(λI − A)
+= (λ+2.5)[(λ+3)(λ+2) − 0.5]
+  + [−(λ+2) − 0.25]
+  − [1 + 0.5(λ+3)]
+= (λ+2.5)(λ²+5λ+5.5) − λ−2.25 − 0.5λ−2.5
+= λ³+7.5λ²+18λ+13.75 − 1.5λ−4.75
+= λ³+7.5λ²+16.5λ+9</div>
+<p>Перевірка кореня: P(−3) = −27 + 67.5 − 49.5 + 9 = 0. Отже, (λ+3) є множником.</p>
+<div class="formula">P(λ) = (λ+3)(λ²+4.5λ+3)
+D = 4.5² − 4·3 = 8.25
+λ₂,₃ = (−4.5 ± √8.25)/2 = (−9 ± √33)/4</div></details>
+<details><summary>Власні вектори та загальний розв’язок</summary>
+<p>Розв’язуємо (A−λI)v = 0. Для λ₁ = −3 маємо z = −2x та y = 1.5x. При x = 2 отримуємо v₁ = (2, 3, −4). Для λ ≠ −3 віднімання третього рівняння від першого дає (λ+3)(z−x) = 0, тобто z = x. Тоді з першого рівняння y = (λ+1.5)x. Обираємо x = 1.</p>
+<div class="formula">v₂ = (1, (−3+√33)/4, 1)
+v₃ = (1, (−3−√33)/4, 1)
+Y(t) = C₁v₁e^(λ₁t) + C₂v₂e^(λ₂t) + C₃v₃e^(λ₃t)</div>
+<p>Для початкових умов (0.1, 0.2, 0.3) отримуємо систему:</p>
+<div class="formula">2C₁ + C₂ + C₃ = 0.1
+3C₁ + 0.686141C₂ − 2.186141C₃ = 0.2
+−4C₁ + C₂ + C₃ = 0.3
+6C₁ = −0.2 ⇒ C₁ = −1/30
+C₂ + C₃ = 1/6
+0.686141C₂ − 2.186141C₃ = 0.3
+C₂ ≈ 0.231299, C₃ ≈ −0.064633</div>
+<div class="formula">y₁(t) ≈ −0.066667e^(−3t) + 0.231299e^(−0.813859t) − 0.064633e^(−3.686141t)
+y₂(t) ≈ −0.1e^(−3t) + 0.158704e^(−0.813859t) + 0.141296e^(−3.686141t)
+y₃(t) ≈ 0.133333e^(−3t) + 0.231299e^(−0.813859t) − 0.064633e^(−3.686141t)</div></details>
+<details><summary>Метод Рунге-Кутти 4-го порядку</summary><div class="formula">k₁ = f(Yₙ)
+k₂ = f(Yₙ + hk₁/2)
+k₃ = f(Yₙ + hk₂/2)
+k₄ = f(Yₙ + hk₃)
+Yₙ₊₁ = Yₙ + h(k₁+2k₂+2k₃+k₄)/6</div><p>Тут f(Y) = AY. Оскільки система автономна, функція f не залежить явно від часу.</p></details>
+</section>
+<footer><p>Моделювання виконується в браузері на JavaScript, без сервера та зовнішніх бібліотек.</p></footer>
+</main>
+<script>
+"use strict";
+const A=[[-2.5,1,1],[1,-3,0.5],[0.5,1,-2]];
+const r=[-3,(-9+Math.sqrt(33))/4,(-9-Math.sqrt(33))/4];
+const d2=r[1]+1.5,d3=r[2]+1.5;
+const f=y=>A.map(row=>row.reduce((s,a,i)=>s+a*y[i],0));
+const add=(y,k,h)=>y.map((v,i)=>v+h*k[i]);
+function rk4(y,h){
+ const k1=f(y),k2=f(add(y,k1,h/2)),k3=f(add(y,k2,h/2)),k4=f(add(y,k3,h));
+ return y.map((v,i)=>v+h*(k1[i]+2*k2[i]+2*k3[i]+k4[i])/6);
+}
+function exact(t,y0){
+ const c1=(y0[0]-y0[2])/6,s=y0[0]-2*c1,b=y0[1]-3*c1;
+ const c2=(b-d3*s)/(d2-d3),c3=s-c2;
+ const e1=c1*Math.exp(r[0]*t),e2=c2*Math.exp(r[1]*t),e3=c3*Math.exp(r[2]*t);
+ return [2*e1+e2+e3,3*e1+d2*e2+d3*e3,-4*e1+e2+e3];
+}
+let data=[];
+const get=id=>document.getElementById(id);
+function solve(){
+ const y0=["y1","y2","y3"].map(id=>get(id).valueAsNumber);
+ const end=get("end").valueAsNumber,h=get("step").valueAsNumber;
+ if(![...y0,end,h].every(Number.isFinite)||end<=0||h<=0||end/h>100000){
+ get("error").textContent="Введіть скінченні значення та не більше 100 000 кроків.";return;
+ }
+ get("error").textContent="";
+ let y=y0.slice(),time=0,maxError=0,peak={t:0,y:y[0]};data=[{t:0,y:y.slice()}];
+ const n=Math.ceil(end/h-1e-10);
+ for(let i=1;i<=n;i++){
+   const next=i===n?end:i*h;
+   y=rk4(y,next-time);time=next;
+   if(!y.every(Number.isFinite)){get("error").textContent="Переповнення числових значень.";data=[];return;}
+   const e=exact(time,y0);
+   for(let j=0;j<3;j++)maxError=Math.max(maxError,Math.abs(y[j]-e[j]));
+   if(y[0]>peak.y)peak={t:time,y:y[0]};
+   data.push({t:time,y:y.slice()});
+ }
+ get("maxError").textContent=maxError.toExponential(3);
+ get("steps").textContent=n.toLocaleString("uk-UA");
+ get("peak").textContent=peak.y.toFixed(6)+" (t="+peak.t.toFixed(3)+")";
+ const indices=Array.from(new Set(Array.from({length:Math.min(11,n+1)},(_,i)=>Math.round(i*n/Math.min(10,n)))));
+ get("results").innerHTML=indices.map(i=>"<tr><td>"+data[i].t.toFixed(3)+"</td>"+data[i].y.map(v=>"<td>"+v.toFixed(6)+"</td>").join("")+"</tr>").join("");
+ draw();
+}
+function draw(){
+ if(!data.length)return;
+ const canvas=get("chart"),ctx=canvas.getContext("2d"),w=canvas.clientWidth,H=canvas.clientHeight;
+ const dpi=window.devicePixelRatio||1;
+ canvas.width=Math.round(w*dpi);canvas.height=Math.round(H*dpi);ctx.setTransform(dpi,0,0,dpi,0,0);
+ const m={l:62,r:16,t:16,b:42},pw=w-m.l-m.r,ph=H-m.t-m.b;
+ const end=data[data.length-1].t;let lo=0,hi=0;
+ for(const p of data)for(const v of p.y){lo=Math.min(lo,v);hi=Math.max(hi,v);}
+ if(lo===hi)hi=lo+1;const pad=(hi-lo)*0.07;if(lo<0)lo-=pad;hi+=pad;
+ const x=t=>m.l+t/end*pw,yy=v=>m.t+(hi-v)/(hi-lo)*ph;
+ ctx.font="12px system-ui";ctx.strokeStyle="#e3e9f0";ctx.fillStyle="#59697b";ctx.lineWidth=1;
+ for(let i=0;i<=5;i++){
+  const v=lo+(hi-lo)*i/5,p=yy(v);ctx.beginPath();ctx.moveTo(m.l,p);ctx.lineTo(w-m.r,p);ctx.stroke();
+  ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillText(v.toPrecision(3),m.l-8,p);
+  const t=end*i/5,q=x(t);ctx.beginPath();ctx.moveTo(q,m.t);ctx.lineTo(q,H-m.b);ctx.stroke();
+  ctx.textAlign="center";ctx.textBaseline="top";ctx.fillText(+t.toFixed(3),q,H-m.b+8);
+ }
+ ctx.strokeStyle="#8a99aa";ctx.beginPath();ctx.moveTo(m.l,m.t);ctx.lineTo(m.l,H-m.b);ctx.lineTo(w-m.r,H-m.b);ctx.stroke();
+ ctx.textAlign="center";ctx.fillText("Час t",m.l+pw/2,H-15);
+ ["#2165d5","#16846c","#db554b"].forEach((color,j)=>{
+ ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.beginPath();
+ data.forEach((p,i)=>i?ctx.lineTo(x(p.t),yy(p.y[j])):ctx.moveTo(x(p.t),yy(p.y[j])));ctx.stroke();
+ });
+}
+get("form").addEventListener("submit",e=>{e.preventDefault();solve();});
+get("csv").addEventListener("click",()=>{
+ if(!data.length)return;
+ const csv="t,y1,y2,y3\n"+data.map(p=>[p.t,...p.y].join(",")).join("\n");
+ const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+ const a=document.createElement("a");a.href=url;a.download="lab-2-results.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+window.addEventListener("resize",draw);solve();
+</script>
+</body>
+</html>
